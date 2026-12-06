@@ -206,6 +206,8 @@ namespace PGIM.Sekiro2D
             if (rb == null) rb = GetComponent<Rigidbody2D>();
             if (spriteRenderer == null) spriteRenderer = GetComponent<SpriteRenderer>();
 
+            isFacingRight = transform.localScale.x > 0f;
+
             if (attackPoint == null)
             {
                 Transform found = transform.Find("AttackPoint");
@@ -323,39 +325,48 @@ namespace PGIM.Sekiro2D
 
             float distanceToPlayer = Vector2.Distance(transform.position, playerTransform.position);
 
-            if (playerTransform.position.x > transform.position.x && !isFacingRight)
+            if (distanceToPlayer <= detectionRange)
             {
-                Flip();
-            }
-            else if (playerTransform.position.x < transform.position.x && isFacingRight)
-            {
-                Flip();
-            }
-
-            if (distanceToPlayer <= attackRange)
-            {
-                rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
-                if (Time.time >= lastAttackTime + attackCooldown && !IsAttacking)
+                // Baru menoleh ke arah pemain setelah masuk jarak deteksi (dan tidak sedang mengayun)
+                if (!IsAttacking)
                 {
-                    if (attackRoutine != null) StopCoroutine(attackRoutine);
-                    attackRoutine = StartCoroutine(AttackRoutineCo());
+                    if (playerTransform.position.x > transform.position.x && !isFacingRight)
+                    {
+                        Flip();
+                    }
+                    else if (playerTransform.position.x < transform.position.x && isFacingRight)
+                    {
+                        Flip();
+                    }
+                }
+
+                if (distanceToPlayer <= attackRange)
+                {
+                    rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
+                    if (Time.time >= lastAttackTime + attackCooldown && !IsAttacking)
+                    {
+                        if (attackRoutine != null) StopCoroutine(attackRoutine);
+                        attackRoutine = StartCoroutine(AttackRoutineCo());
+                    }
+                    else
+                    {
+                        anim.SetFloat("Speed", 0f);
+                    }
                 }
                 else
                 {
-                    anim.SetFloat("Speed", 0f);
+                    float dir = playerTransform.position.x > transform.position.x ? 1f : -1f;
+                    rb.linearVelocity = new Vector2(dir * moveSpeed, rb.linearVelocity.y);
+                    anim.SetFloat("Speed", moveSpeed);
                 }
-            }
-            else if (distanceToPlayer <= detectionRange)
-            {
-                float dir = playerTransform.position.x > transform.position.x ? 1f : -1f;
-                rb.linearVelocity = new Vector2(dir * moveSpeed, rb.linearVelocity.y);
-                anim.SetFloat("Speed", moveSpeed);
             }
             else
             {
+                // Di luar detectionRange: diam menjaga arah hadap awalnya (kanan)
                 rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
                 anim.SetFloat("Speed", 0f);
             }
+            
         }
         /// <summary>
         /// Pemulihan posture musuh (sistem tersembunyi - tanpa UI bar).
